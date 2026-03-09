@@ -1,0 +1,5 @@
+# SecureMerge Guardian local secrets
+.env
+.venv/
+__pycache__/
+*.pyc

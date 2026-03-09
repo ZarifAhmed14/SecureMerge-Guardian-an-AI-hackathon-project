@@ -1,0 +1,51 @@
+# ============================================================
+# SecureMerge Guardian — Security Review Flow
+# This flow orchestrates the full sequence of steps the agent
+# runs when triggered. Each step calls a specific part of
+# the agent code. Steps run in order, top to bottom.
+# ============================================================
+
+name: security-review-flow
+description: Full security review pipeline for a merge request
+
+steps:
+  # Step 1: Pull security scan results from the pipeline.
+  - id: scan
+    name: Fetch Security Scan Results
+    action: run_script
+    script: agent/scanner.py
+
+  # Step 2: Send findings + diff to Claude, get back fixes.
+  - id: fix
+    name: Generate Fixes with Claude
+    action: run_script
+    script: agent/fixer.py
+    depends_on: scan
+
+  # Step 3: Commit the fixes to the MR branch.
+  - id: commit
+    name: Commit Fixes to Branch
+    action: run_script
+    script: agent/committer.py
+    depends_on: fix
+
+  # Step 4: Apply severity label to the MR.
+  - id: label
+    name: Label MR by Severity
+    action: run_script
+    script: agent/labeler.py
+    depends_on: scan
+
+  # Step 5: Post a summary comment on the MR.
+  - id: comment
+    name: Post Summary Comment
+    action: run_script
+    script: agent/commenter.py
+    depends_on: [fix, label]
+
+  # Step 6: Re-trigger the pipeline so CI picks up the fixes.
+  - id: retrigger
+    name: Re-trigger Pipeline
+    action: run_script
+    script: agent/pipeline_trigger.py
+    depends_on: commit

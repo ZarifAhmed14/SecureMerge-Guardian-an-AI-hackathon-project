@@ -1,0 +1,47 @@
+# ============================================================
+# SecureMerge Guardian — Agent Definition
+# This file registers the agent with GitLab Duo Agent Platform.
+# It defines triggers, tools the agent can use, and what
+# context is passed into the agent when it runs.
+# ============================================================
+
+name: securemerge-guardian
+description: >
+  Automatically scans merge requests for security vulnerabilities,
+  generates and commits fixes, labels MRs by severity, and posts
+  a plain-English summary comment. Uses Claude (Anthropic) via GitLab.
+
+# When does this agent run?
+triggers:
+  - type: merge_request
+    events:
+      - opened
+      - reopened
+  - type: pipeline
+    events:
+      - failed
+
+# What tools can the agent use?
+tools:
+  - name: read_file
+  - name: create_commit
+  - name: create_mr_comment
+  - name: add_label
+  - name: trigger_pipeline
+  - name: web_search
+
+# What context is passed in when the agent runs?
+context:
+  - merge_request_diff
+  - pipeline_job_logs
+  - project_languages
+
+# Which AI model to use.
+model: claude-sonnet-4-20250514
+
+# System prompt for the agent.
+system_prompt: >
+  You are a security-focused code reviewer running inside GitLab.
+  Your job is to find vulnerabilities, explain them clearly, and fix them.
+  Be precise. Be concise. Never suggest changes that are unrelated to security.
+  Write fixes as if they will go directly into production code.
